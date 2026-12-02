@@ -23,7 +23,7 @@ export interface AdministrationAclTokenVerificationOptions {
 	/**
 	 * The secret of the shop, see ShopInterface.getShopSecret()
 	 */
-	appSecret: string;
+	shopSecret: string;
 	shopId: string;
 	appName: string;
 	now?: Date;
@@ -42,14 +42,14 @@ type RawClaims = Partial<Record<keyof AdministrationAclTokenClaims, unknown>>;
 export async function verifyAdministrationAclToken(
 	token: string,
 	{
-		appSecret,
+		shopSecret,
 		shopId,
 		appName,
 		now = new Date(),
 	}: AdministrationAclTokenVerificationOptions,
 ): Promise<AdministrationAclTokenClaims> {
-	if (appSecret === "") {
-		throw new AdministrationAclTokenInvalid("Missing app secret");
+	if (shopSecret === "") {
+		throw new AdministrationAclTokenInvalid("Missing shop secret");
 	}
 
 	const [encodedHeader, encodedPayload, encodedSignature] = splitToken(token);
@@ -58,7 +58,7 @@ export async function verifyAdministrationAclToken(
 		throw new AdministrationAclTokenInvalid("Token algorithm must be HS256");
 	}
 
-	const key = await new WebCryptoHmacSigner().getKeyForSecret(appSecret);
+	const key = await new WebCryptoHmacSigner().getKeyForSecret(shopSecret);
 	const validSignature = await crypto.subtle.verify(
 		"HMAC",
 		key,
@@ -144,7 +144,9 @@ export async function verifyAdministrationAclToken(
 /**
  * Reads the shop id from the token without verifying it. Only use it to pick the shop whose secret verifies the token
  */
-export function getUnverifiedShopId(token: string): string {
+export function getUnverifiedAdministrationAclTokenShopId(
+	token: string,
+): string {
 	const [, encodedPayload] = splitToken(token);
 	const { iss } = decodeJsonObject(encodedPayload);
 

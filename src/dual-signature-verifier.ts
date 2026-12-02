@@ -127,9 +127,9 @@ export class DualSignatureVerifier<Shop extends ShopInterface = ShopInterface> {
 		shop: Shop,
 		appName: string,
 	): Promise<AdministrationAclTokenClaims> {
-		const verify = (appSecret: string) =>
+		const verify = (shopSecret: string) =>
 			verifyAdministrationAclToken(token, {
-				appSecret,
+				shopSecret,
 				shopId: shop.getShopId(),
 				appName,
 				now: this.now(),

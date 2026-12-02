@@ -109,14 +109,27 @@ try {
 
 `fromAdministrationAclToken` loads the shop of the token from your repository and verifies the token with the secret of this shop, or with the previous secret shortly after a secret rotation. A missing header or an unknown shop throws a plain `Error`. The iframe calls your backend cross-origin, so your CORS configuration has to allow the `x-shopware-auth` header.
 
-To verify a token without a request, use `verifyAdministrationAclToken`. It throws `AdministrationAclTokenInvalid` if the token is not valid, there is no clock tolerance.
+To verify a token without a request, use `verifyAdministrationAclToken`. The `shopSecret` is the secret of the shop (`shop.getShopSecret()`), not the `appSecret` of your app configuration. It throws `AdministrationAclTokenInvalid` if the token is not valid, there is no clock tolerance.
 
 ```typescript
-import { verifyAdministrationAclToken } from '@shopware-ag/app-server-sdk'
+import {
+    getUnverifiedAdministrationAclTokenShopId,
+    verifyAdministrationAclToken,
+} from '@shopware-ag/app-server-sdk'
+
+const shop = await app.repository.getShopById(
+    getUnverifiedAdministrationAclTokenShopId(token),
+);
+
+if (shop === null) {
+    return new Response('Unauthorized', { status: 401 });
+}
 
 const claims = await verifyAdministrationAclToken(token, {
-    appSecret: shop.getShopSecret(),
+    shopSecret: shop.getShopSecret(),
     shopId: shop.getShopId(),
     appName: 'MyApp',
 });
 ```
+
+`getUnverifiedAdministrationAclTokenShopId` reads the shop id of the token without verifying it. Only use it to load the shop whose secret verifies the token.

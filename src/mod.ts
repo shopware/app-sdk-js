@@ -8,11 +8,12 @@ export {
 	ApiClientAuthenticationFailed,
 	ApiClientRequestFailed,
 	InMemoryHttpClientTokenCache,
-	HttpClientTokenCacheInterface,
 } from "./http-client.js";
+export type { HttpClientTokenCacheInterface } from "./http-client.js";
 export { DualSignatureVerifier } from "./dual-signature-verifier.js";
 export {
 	AdministrationAclTokenInvalid,
+	getUnverifiedAdministrationAclTokenShopId,
 	verifyAdministrationAclToken,
 } from "./acl-token-verifier.js";
 export type { AdministrationAclTokenClaims } from "./acl-token-verifier.js";

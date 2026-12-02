@@ -9,10 +9,11 @@ import { AppServer } from "./app.js";
 import { ContextResolver } from "./context-resolver.js";
 import { DualSignatureVerifier } from "./dual-signature-verifier.js";
 import { InMemoryHttpClientTokenCache } from "./http-client.js";
+import { getUnverifiedAdministrationAclTokenShopId } from "./mod.js";
 import { InMemoryShopRepository, SimpleShop } from "./repository.js";
 import { WebCryptoHmacSigner } from "./signer.js";
 
-const SECRET = "app-secret";
+const SECRET = "shop-secret";
 const SHOP_ID = "shop-1";
 const APP_NAME = "MyApp";
 const NOW = new Date("2026-06-15T12:00:00Z");
@@ -66,7 +67,7 @@ function createToken(
 
 function verify(token: string, options: { now?: Date } = {}) {
 	return verifyAdministrationAclToken(token, {
-		appSecret: SECRET,
+		shopSecret: SECRET,
 		shopId: SHOP_ID,
 		appName: APP_NAME,
 		now: NOW,
@@ -89,7 +90,7 @@ describe("Administration ACL token verification", () => {
 
 		await expect(
 			verifyAdministrationAclToken(token, {
-				appSecret: SECRET,
+				shopSecret: SECRET,
 				shopId: SHOP_ID,
 				appName: APP_NAME,
 			}),
@@ -120,12 +121,12 @@ describe("Administration ACL token verification", () => {
 	test("rejects an empty secret", async () => {
 		await expect(
 			verifyAdministrationAclToken(createToken({}, { secret: "" }), {
-				appSecret: "",
+				shopSecret: "",
 				shopId: SHOP_ID,
 				appName: APP_NAME,
 				now: NOW,
 			}),
-		).rejects.toThrow("Missing app secret");
+		).rejects.toThrow("Missing shop secret");
 	});
 
 	test("rejects an unsigned token with alg none", async () => {
@@ -331,6 +332,36 @@ describe("Administration ACL token verification", () => {
 
 		await expect(verify(createToken(), { now: beforeIssue })).rejects.toThrow(
 			"Token was issued in the future",
+		);
+	});
+});
+
+describe("Administration ACL token shop id", () => {
+	test("reads the shop id of the token", () => {
+		expect(getUnverifiedAdministrationAclTokenShopId(createToken())).toBe(
+			SHOP_ID,
+		);
+	});
+
+	test("reads the shop id without verifying the signature", () => {
+		const token = createToken({}, { secret: "other-secret" });
+
+		expect(getUnverifiedAdministrationAclTokenShopId(token)).toBe(SHOP_ID);
+	});
+
+	test.each([
+		["missing", undefined],
+		["empty", ""],
+		["not a string", 1],
+	])("rejects a token with an issuer that is %s", (_name, iss) => {
+		expect(() =>
+			getUnverifiedAdministrationAclTokenShopId(createToken({ iss })),
+		).toThrow("Token issuer is empty");
+	});
+
+	test("rejects a malformed token", () => {
+		expect(() => getUnverifiedAdministrationAclTokenShopId("invalid")).toThrow(
+			AdministrationAclTokenInvalid,
 		);
 	});
 });

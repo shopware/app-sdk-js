@@ -1,6 +1,6 @@
 import {
 	type AdministrationAclTokenClaims,
-	getUnverifiedShopId,
+	getUnverifiedAdministrationAclTokenShopId,
 } from "./acl-token-verifier.js";
 import type { AppServer } from "./app.js";
 import {
@@ -109,7 +109,7 @@ export class ContextResolver<Shop extends ShopInterface = ShopInterface> {
 			throw new Error(`Missing ${ADMINISTRATION_ACL_TOKEN_HEADER} header`);
 		}
 
-		const shopId = getUnverifiedShopId(token);
+		const shopId = getUnverifiedAdministrationAclTokenShopId(token);
 		const shop = await this.app.repository.getShopById(shopId);
 
 		if (shop === null) {
