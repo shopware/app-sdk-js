@@ -1,9 +1,15 @@
+import {
+	type AdministrationAclTokenClaims,
+	getUnverifiedShopId,
+} from "./acl-token-verifier.js";
 import type { AppServer } from "./app.js";
 import {
 	HttpClient,
 	type HttpClientTokenCacheInterface,
 } from "./http-client.js";
 import type { ShopInterface } from "./repository.js";
+
+const ADMINISTRATION_ACL_TOKEN_HEADER = "x-shopware-auth";
 
 /**
  * ContextResolver is a helper class to create a Context object from a request.
@@ -84,6 +90,41 @@ export class ContextResolver<Shop extends ShopInterface = ShopInterface> {
 		return new Context<Shop, Payload>(
 			shop as Shop,
 			paramsObject as Payload,
+			new HttpClient(shop, this.httpClientTokenCache),
+		);
+	}
+
+	/**
+	 * Create a context from the Administration ACL token in the x-shopware-auth header
+	 * This is usually a request from an app iframe in the shopware admin to the app backend
+	 * The payload contains the verified claims of the token
+	 */
+	public async fromAdministrationAclToken(
+		req: Request,
+		appName: string,
+	): Promise<Context<Shop, AdministrationAclTokenClaims>> {
+		const token = req.headers.get(ADMINISTRATION_ACL_TOKEN_HEADER);
+
+		if (token === null) {
+			throw new Error(`Missing ${ADMINISTRATION_ACL_TOKEN_HEADER} header`);
+		}
+
+		const shopId = getUnverifiedShopId(token);
+		const shop = await this.app.repository.getShopById(shopId);
+
+		if (shop === null) {
+			throw new Error(`Cannot find shop by id ${shopId}`);
+		}
+
+		const claims = await this.app.requestVerifier.authenticateAclToken(
+			token,
+			shop,
+			appName,
+		);
+
+		return new Context<Shop, AdministrationAclTokenClaims>(
+			shop,
+			claims,
 			new HttpClient(shop, this.httpClientTokenCache),
 		);
 	}

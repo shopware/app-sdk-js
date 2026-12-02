@@ -11,6 +11,11 @@ export {
 	HttpClientTokenCacheInterface,
 } from "./http-client.js";
 export { DualSignatureVerifier } from "./dual-signature-verifier.js";
+export {
+	AdministrationAclTokenInvalid,
+	verifyAdministrationAclToken,
+} from "./acl-token-verifier.js";
+export type { AdministrationAclTokenClaims } from "./acl-token-verifier.js";
 export { Context } from "./context-resolver.js";
 export {
 	ShopAuthorizeEvent,
