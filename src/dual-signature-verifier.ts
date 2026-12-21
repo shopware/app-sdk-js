@@ -1,3 +1,7 @@
+import {
+	type AdministrationAclTokenClaims,
+	verifyAdministrationAclToken,
+} from "./acl-token-verifier.js";
 import type { ShopInterface } from "./repository.js";
 import { WebCryptoHmacSigner } from "./signer.js";
 
@@ -118,6 +122,26 @@ export class DualSignatureVerifier<Shop extends ShopInterface = ShopInterface> {
 		}
 	}
 
+	public async authenticateAclToken(
+		token: string,
+		shop: Shop,
+		appName: string,
+	): Promise<AdministrationAclTokenClaims> {
+		const verify = (shopSecret: string) =>
+			verifyAdministrationAclToken(token, {
+				shopSecret,
+				shopId: shop.getShopId(),
+				appName,
+				now: this.now(),
+			});
+
+		try {
+			return await verify(shop.getShopSecret());
+		} catch (error) {
+			return await this.tryAuthenticateWithPreviousSecret(shop, error, verify);
+		}
+	}
+
 	private async verifyRegistrationAppSignature(
 		req: Request,
 		secret: string,
@@ -186,11 +210,11 @@ export class DualSignatureVerifier<Shop extends ShopInterface = ShopInterface> {
 		return `shop-id=${shopId}&shop-url=${shopUrl}&timestamp=${timestamp}`;
 	}
 
-	private async tryAuthenticateWithPreviousSecret(
+	private async tryAuthenticateWithPreviousSecret<Result>(
 		shop: Shop,
 		error: unknown,
-		verify: (secret: string) => Promise<void>,
-	): Promise<void> {
+		verify: (secret: string) => Promise<Result>,
+	): Promise<Result> {
 		const previousSecret = shop.getPreviousShopSecret();
 		const rotatedAt = shop.getSecretsRotatedAt();
 
@@ -204,7 +228,7 @@ export class DualSignatureVerifier<Shop extends ShopInterface = ShopInterface> {
 			throw error instanceof Error ? error : new Error("Invalid signature");
 		}
 
-		await verify(previousSecret);
+		return await verify(previousSecret);
 	}
 
 	/**
