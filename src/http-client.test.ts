@@ -133,6 +133,55 @@ describe("HTTP Client", async () => {
 		mockFetch.mockRestore();
 	});
 
+	test("401: gets a new token once and keeps the options", async () => {
+		const timeout = spyOn(AbortSignal, "timeout");
+		const mockFetch = spyOn(global, "fetch")
+			.mockImplementationOnce(
+				createMockFetchImpl('{"access_token": "old", "expires_in": 5000}'),
+			)
+			.mockImplementationOnce(createMockFetchImpl("{}", { status: 401 }))
+			.mockImplementationOnce(
+				createMockFetchImpl('{"access_token": "new", "expires_in": 5000}'),
+			)
+			.mockImplementationOnce(createMockFetchImpl('{"data": "test"}'));
+
+		const client = new HttpClient(new SimpleShop("blaa", "test", "test"));
+		const response = await client.get("/test", {}, { timeout: 1234 });
+
+		expect(response.body).toEqual({ data: "test" });
+		expect(mockFetch.mock.calls).toBeArrayOfSize(4);
+		expect(mockFetch.mock.lastCall?.[1]?.headers).toEqual({
+			Authorization: "Bearer new",
+		});
+		expect(timeout.mock.calls).toEqual([[1234], [1234]]);
+
+		mockFetch.mockRestore();
+		timeout.mockRestore();
+	});
+
+	test("401: gives up when the new token is refused too", async () => {
+		let requests = 0;
+		const mockFetch = spyOn(global, "fetch").mockImplementation((async (
+			url: string,
+		) => {
+			if (url.endsWith("/api/oauth/token")) {
+				return new Response('{"access_token": "test", "expires_in": 5000}');
+			}
+			// Ends the endless loop this test guards against.
+			if (++requests > 5) throw new Error("Still retrying");
+			return new Response("{}", { status: 401 });
+		}) as unknown as typeof fetch);
+
+		const client = new HttpClient(new SimpleShop("blaa", "test", "test"));
+
+		await expect(client.get("/test")).rejects.toThrowError(
+			"unexpected response with HTTP status 401",
+		);
+		expect(requests).toBe(2);
+
+		mockFetch.mockRestore();
+	});
+
 	test("post: send a body data form data", async () => {
 		const mockFetch = createMockFetch(
 			'{"access_token": "test", "expires_in": 5000}',

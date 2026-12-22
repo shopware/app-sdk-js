@@ -121,6 +121,7 @@ export class HttpClient {
 		body: string | FormData | Blob | null = "",
 		headers: Record<string, string> = {},
 		options: { timeout?: number } = {},
+		isRetry = false,
 	): Promise<HttpClientResponse<ResponseType>> {
 		let signal: AbortSignal | null = null;
 
@@ -168,10 +169,10 @@ export class HttpClient {
 		}
 
 		// Obtain new token
-		if (!f.ok && f.status === 401) {
-			this.tokenCache.clearToken(this.shop.getShopId());
+		if (f.status === 401 && !isRetry) {
+			await this.tokenCache.clearToken(this.shop.getShopId());
 
-			return await this.request(method, url, body, headers);
+			return await this.request(method, url, body, headers, options, true);
 		}
 		if (!f.ok) {
 			throw new ApiClientRequestFailed(
