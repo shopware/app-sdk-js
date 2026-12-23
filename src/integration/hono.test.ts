@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
 import { Hono } from "hono";
+import { setSignedCookie } from "hono/cookie";
 
 import { AppServer } from "../app.js";
 import { InMemoryShopRepository } from "../repository.js";
@@ -233,10 +234,19 @@ describe("Hono", async () => {
 			return c.json({ id: c.get("shop").getShopId() });
 		});
 
+		const cookieApp = new Hono();
+		cookieApp.get("/", async (c) => {
+			await setSignedCookie(c, "shop", "a", "test");
+			return c.text("ok");
+		});
+		const cookieResponse = await cookieApp.request("/");
+		const cookie = cookieResponse.headers.get("set-cookie");
+		expect(cookie).not.toBeNull();
+
 		const resp = await hono.fetch(
 			new Request("http://localhost/client-api/test", {
 				headers: {
-					Cookie: "shop=a.mmj13jn1FblkG3R5JnlQiu1ycYJp%2FwFupKhNJ8ki24g%3D",
+					Cookie: cookie!.split(";")[0]!,
 				},
 			}),
 		);
@@ -254,6 +264,7 @@ describe("Hono", async () => {
 			appSecret: "test",
 			shopRepository: repo,
 			appIframeEnable: true,
+			appIframeRedirects: { "/app/iframe": "/client" },
 		});
 
 		hono.get("/client-api/test", (c) => {
@@ -261,10 +272,19 @@ describe("Hono", async () => {
 			return c.json({ id: c.get("shop").getShopId() });
 		});
 
+		const redirect = await hono.fetch(
+			new Request(
+				"http://localhost/app/iframe?shop-id=a&shopware-shop-signature=8b523d99aeef5b456288fcec48236c3367a914c6b2c9fded63d81257ac019b25",
+			),
+		);
+		expect(redirect.status).toBe(302);
+		const cookie = redirect.headers.get("set-cookie");
+		expect(cookie).not.toBeNull();
+
 		const resp = await hono.fetch(
 			new Request("http://localhost/client-api/test", {
 				headers: {
-					Cookie: "shop=a.mmj13jn1FblkG3R5JnlQiu1ycYJp%2FwFupKhNJ8ki24g%3D",
+					Cookie: cookie!.split(";")[0]!,
 				},
 			}),
 		);
@@ -274,6 +294,26 @@ describe("Hono", async () => {
 		const j = (await resp.json()) as { id: string };
 
 		expect(j.id).toBe("a");
+	});
+
+	test("app iframe rejects an invalid cookie", async () => {
+		const hono = new Hono();
+
+		configureAppServer(hono, {
+			appName: "test",
+			appSecret: "test",
+			shopRepository: repo,
+			appIframeEnable: true,
+		});
+
+		hono.get("/client-api/test", (c) => c.json({}));
+		const resp = await hono.fetch(
+			new Request("http://localhost/client-api/test", {
+				headers: { Cookie: "shop=a.invalid" },
+			}),
+		);
+
+		expect(resp.status).toBe(400);
 	});
 
 	test("redirect with cookie", async () => {
