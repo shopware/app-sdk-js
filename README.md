@@ -85,6 +85,10 @@ npx tiged shopware/app-sdk-js/examples/cloudflare-hono demo-app
 
 and then `cd demo-app` and `npm install` to install the dependencies.
 
+The Hono integration supports Hono 4 and 5. Hono 5 uses a different signed
+cookie format, so iframe cookies issued with Hono 4 must be refreshed by
+reopening the app after upgrading.
+
 ## Administration ACL token
 
 An app iframe in the Administration can request a short-lived signed token with `sw.context.getAclToken()` of the Meteor Admin SDK and send it in the `x-shopware-auth` header to your backend. The token contains the privileges the current user has for your app, your backend verifies it without a request to the shop.
