@@ -16,5 +16,5 @@
 		"target": "es2022",
 		"types": ["@cloudflare/workers-types", "@types/bun"]
 	},
-	"exclude": ["examples"]
+	"exclude": ["examples", "dist"]
 }

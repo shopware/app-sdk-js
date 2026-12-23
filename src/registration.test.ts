@@ -118,7 +118,7 @@ describe("src/registration.ts", async () => {
 
 		expect(resp.status).toBe(200);
 
-		const payload = await resp.json();
+		const payload = (await resp.json()) as { secret: string; proof: string };
 		const shop = await app.repository.getShopById("123");
 
 		expect(shop?.getShopSecret()).toBe(payload.secret);
@@ -150,7 +150,7 @@ describe("src/registration.ts", async () => {
 
 		expect(resp.status).toBe(200);
 
-		const payload = await resp.json();
+		const payload = (await resp.json()) as { secret: string; proof: string };
 		const shop = await app.repository.getShopById("123");
 
 		expect(shop?.getPendingShopSecret()).toBe(payload.secret);
@@ -172,7 +172,7 @@ describe("src/registration.ts", async () => {
 
 		expect(resp.status).toBe(200);
 
-		const payload = await resp.json();
+		const payload = (await resp.json()) as { secret: string; proof: string };
 		const expectedProof = await app.signer.sign(
 			`123https://my-new-shop.com${app.cfg.appName}`,
 			app.cfg.appSecret,
