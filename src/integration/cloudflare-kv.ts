@@ -147,10 +147,10 @@ export class CloudflareHttpClientTokenCache implements HttpClientTokenCacheInter
 	}
 
 	/**
-	 * Get a token from KV storage for the given shop ID
+	 * Get a token from KV storage for the given key
 	 */
-	async getToken(shopId: string): Promise<HttpClientTokenCacheItem | null> {
-		const tokenData = await this.storage.get(`token_${shopId}`);
+	async getToken(key: string): Promise<HttpClientTokenCacheItem | null> {
+		const tokenData = await this.storage.get(`token_${key}`);
 
 		if (tokenData === null) {
 			return null;
@@ -169,25 +169,22 @@ export class CloudflareHttpClientTokenCache implements HttpClientTokenCacheInter
 	}
 
 	/**
-	 * Store a token in KV storage for the given shop ID
+	 * Store a token in KV storage for the given key
 	 */
-	async setToken(
-		shopId: string,
-		token: HttpClientTokenCacheItem,
-	): Promise<void> {
+	async setToken(key: string, token: HttpClientTokenCacheItem): Promise<void> {
 		// Convert the Date object to an ISO string for storage
 		const tokenData = {
 			token: token.token,
 			expiresIn: token.expiresIn.toISOString(),
 		};
 
-		await this.storage.put(`token_${shopId}`, JSON.stringify(tokenData));
+		await this.storage.put(`token_${key}`, JSON.stringify(tokenData));
 	}
 
 	/**
-	 * Remove a token from KV storage for the given shop ID
+	 * Remove a token from KV storage for the given key
 	 */
-	async clearToken(shopId: string): Promise<void> {
-		await this.storage.delete(`token_${shopId}`);
+	async clearToken(key: string): Promise<void> {
+		await this.storage.delete(`token_${key}`);
 	}
 }

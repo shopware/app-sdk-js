@@ -170,7 +170,7 @@ export class HttpClient {
 
 		// Obtain new token
 		if (f.status === 401 && !isRetry) {
-			await this.tokenCache.clearToken(this.shop.getShopId());
+			await this.tokenCache.clearToken(this.getTokenCacheKey());
 
 			return await this.request(method, url, body, headers, options, true);
 		}
@@ -197,10 +197,20 @@ export class HttpClient {
 	}
 
 	/**
+	 * A reinstalled app keeps its shop ID but gets new API credentials. Shopware
+	 * answers a token of the old ones with a missing privilege error instead of a
+	 * 401, so a token must only be used with the credentials it was issued for.
+	 */
+	private getTokenCacheKey(): string {
+		return `${this.shop.getShopId()}_${this.shop.getShopClientId()}`;
+	}
+
+	/**
 	 * Obtain a valid bearer token
 	 */
 	async getToken(): Promise<string> {
-		const cachedToken = await this.tokenCache.getToken(this.shop.getShopId());
+		const cacheKey = this.getTokenCacheKey();
+		const cachedToken = await this.tokenCache.getToken(cacheKey);
 		if (cachedToken === null) {
 			const auth = await globalThis.fetch(
 				`${this.shop.getShopUrl()}/api/oauth/token`,
@@ -282,13 +292,13 @@ export class HttpClient {
 				expiresIn: expireDate,
 			};
 
-			await this.tokenCache.setToken(this.shop.getShopId(), token);
+			await this.tokenCache.setToken(cacheKey, token);
 
 			return token.token;
 		}
 
 		if (cachedToken.expiresIn.getTime() < new Date().getTime()) {
-			await this.tokenCache.clearToken(this.shop.getShopId());
+			await this.tokenCache.clearToken(cacheKey);
 
 			return await this.getToken();
 		}
@@ -373,24 +383,24 @@ export interface HttpClientTokenCacheItem {
 export class InMemoryHttpClientTokenCache implements HttpClientTokenCacheInterface {
 	private cache: Record<string, HttpClientTokenCacheItem> = {};
 
-	async getToken(shopId: string): Promise<HttpClientTokenCacheItem | null> {
-		return this.cache[shopId] || null;
+	async getToken(key: string): Promise<HttpClientTokenCacheItem | null> {
+		return this.cache[key] || null;
 	}
 
-	async setToken(
-		shopId: string,
-		token: HttpClientTokenCacheItem,
-	): Promise<void> {
-		this.cache[shopId] = token;
+	async setToken(key: string, token: HttpClientTokenCacheItem): Promise<void> {
+		this.cache[key] = token;
 	}
 
-	async clearToken(shopId: string): Promise<void> {
-		delete this.cache[shopId];
+	async clearToken(key: string): Promise<void> {
+		delete this.cache[key];
 	}
 }
 
+/**
+ * Stores access tokens. The key identifies a shop and its API credentials, it is not the shop ID.
+ */
 export interface HttpClientTokenCacheInterface {
-	getToken(shopId: string): Promise<HttpClientTokenCacheItem | null>;
-	setToken(shopId: string, token: HttpClientTokenCacheItem): Promise<void>;
-	clearToken(shopId: string): Promise<void>;
+	getToken(key: string): Promise<HttpClientTokenCacheItem | null>;
+	setToken(key: string, token: HttpClientTokenCacheItem): Promise<void>;
+	clearToken(key: string): Promise<void>;
 }

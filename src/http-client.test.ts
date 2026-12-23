@@ -63,6 +63,33 @@ describe("HTTP Client", async () => {
 		mockFetch.mockRestore();
 	});
 
+	test("getToken: gets a new token when the shop has new credentials", async () => {
+		const mockFetch = spyOn(global, "fetch")
+			.mockImplementationOnce(
+				createMockFetchImpl('{"access_token": "old", "expires_in": 3600}'),
+			)
+			.mockImplementationOnce(
+				createMockFetchImpl('{"access_token": "new", "expires_in": 3600}'),
+			);
+
+		const cache = new InMemoryHttpClientTokenCache();
+
+		const shop = new SimpleShop("blaa", "test", "test");
+		shop.setShopCredentials("old-client", "secret");
+		await expect(new HttpClient(shop, cache).getToken()).resolves.toBe("old");
+
+		// A reinstall keeps the shop ID, but Shopware creates new API credentials
+		const reinstalled = new SimpleShop("blaa", "test", "test");
+		reinstalled.setShopCredentials("new-client", "secret");
+		const client = new HttpClient(reinstalled, cache);
+		await expect(client.getToken()).resolves.toBe("new");
+		await expect(client.getToken()).resolves.toBe("new");
+
+		expect(mockFetch.mock.calls).toBeArrayOfSize(2);
+
+		mockFetch.mockRestore();
+	});
+
 	test("getToken: failed request", async () => {
 		const mockFetch = createMockFetch('{"error": "invalid_grant"}', {
 			status: 400,
