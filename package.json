@@ -189,8 +189,8 @@
 		"@aws-sdk/lib-dynamodb": "~3.637",
 		"@cloudflare/workers-types": "^4.20240821.1",
 		"@types/better-sqlite3": "^7.6.11",
-		"@types/bun": "^1.1.6",
-		"better-sqlite3": "^11",
+		"@types/bun": "^1.5.0",
+		"better-sqlite3": "^12",
 		"hono": "^4.5.6",
 		"tshy": "^3.0.2"
 	},
@@ -220,7 +220,7 @@
 		"init": "tshy && bun fmt src",
 		"lint": "bun lint --no-script src && bun fmt --check src",
 		"lint:fix": "bun lint --no-script --fix src && bun fmt src",
-		"typecheck": "tsc --noEmit"
+		"typecheck": "bun check --no-script"
 	},
 	"trustedDependencies": [
 		"better-sqlite3"

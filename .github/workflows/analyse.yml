@@ -15,9 +15,14 @@ jobs:
 
             - name: Setup Bun
               uses: oven-sh/setup-bun@v2
+              with:
+                bun-version: "1.5"
 
             - name: Install dependencies
               run: bun install
+
+            - name: Typecheck
+              run: bun run typecheck
 
             - name: Run tests
               run: bun test
@@ -32,7 +37,7 @@ jobs:
             - name: Setup Bun
               uses: oven-sh/setup-bun@v2
               with:
-                bun-version: canary # bun lint requires 1.4.5-canary.1 or newer
+                bun-version: "1.5"
 
             - name: Run lint and format checks
               run: bun run lint
